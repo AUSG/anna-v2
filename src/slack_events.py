@@ -24,6 +24,8 @@ from slack_router import MentionCommand, classify_mention
 
 logger = logging.getLogger(__name__)
 
+DONE_EMOJI_NAME = "thumbsup"
+
 
 @dataclass(frozen=True)
 class SlackContext:
@@ -41,6 +43,15 @@ class SlackContext:
             search_value(self.event, "channel"),
             search_value(self.event, "ts"),
         )
+
+    def add_done_emoji(self):
+        """안나를 부른 메시지에 처리 완료 표시를 남긴다. 부가 기능이라 실패해도 로그만 남긴다."""
+        try:
+            self.slack_client.add_emoji(
+                self.event["channel"], self.event["ts"], DONE_EMOJI_NAME
+            )
+        except Exception as ex:  # noqa: BLE001
+            logger.warning("Failed to add done emoji: %s", ex)
 
 
 class EventHandler(Protocol):
@@ -75,7 +86,8 @@ def register_slack_handlers(app, handlers: SlackHandlers, *, admin_channel: str)
         handler = handlers.mentions[command](context)
         # 선택한 하나만 실행하며, 실패하거나 False를 반환해도 다른 명령으로 넘어가지 않는다.
         with context.loading_emoji:
-            handler.handle_mention()
+            if handler.handle_mention():
+                context.add_done_emoji()
 
     @app.event("reaction_added")
     def handle_reaction_added_event(ack, event, say, client):

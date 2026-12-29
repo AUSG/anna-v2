@@ -14,7 +14,7 @@ class TestSimpleResponse(unittest.TestCase):
         result = sut.handle_mention()
 
         mock_slack_client.send_message.assert_called_once()
-        assert result is True
+        assert result is False
         assert (
             mock_slack_client.send_message.call_args.kwargs["msg"]
             == "앗, 잘못입력한 것 같아.\n나를 멘션하면서 help를 한 번 입력해봐!"
@@ -28,7 +28,7 @@ class TestSimpleResponse(unittest.TestCase):
         result = sut.handle_mention()
 
         mock_slack_client.send_message.assert_called_once()
-        assert result is True
+        assert result is False
         assert (
             mock_slack_client.send_message.call_args.kwargs["msg"]
             == "앗, 잘못입력한 것 같아.\n나를 멘션하면서 help를 한 번 입력해봐!"
