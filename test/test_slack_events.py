@@ -1,7 +1,7 @@
 """ACK, 명령 선택과 이벤트별 handler factory 연결을 검증한다."""
 
 import json
-from unittest.mock import MagicMock, create_autospec
+from unittest.mock import MagicMock, call, create_autospec
 
 import pytest
 
@@ -85,9 +85,10 @@ def test_help_executes_without_external_dependencies(
     )
     for factory in external_factories.values():
         factory.assert_not_called()
-    slack_client.add_emoji.assert_called_once_with(
-        event["channel"], event["ts"], "loading"
-    )
+    assert slack_client.add_emoji.call_args_list == [
+        call(event["channel"], event["ts"], "loading"),
+        call(event["channel"], event["ts"], "thumbsup"),
+    ]
     slack_client.remove_emoji.assert_called_once_with(
         event["channel"], event["ts"], "loading"
     )
@@ -210,9 +211,19 @@ def test_does_not_fall_through_when_selected_handler_returns_false_or_raises(
     fallback.assert_not_called()
     for factory in external_factories.values():
         factory.assert_not_called()
+    # 완료 이모지 없이 loading만 붙었다 떨어진다.
     slack_client.add_emoji.assert_called_once()
+    assert slack_client.add_emoji.call_args.args[2] == "loading"
     slack_client.remove_emoji.assert_called_once()
     assert say.call_count == (2 if fails else 0)
+
+
+def test_done_emoji_failure_is_not_reported_as_a_command_failure(runtime, slack_client):
+    slack_client.add_emoji.side_effect = RuntimeError("rate limited")
+    _, say, _ = run_mention(runtime, "<@U01BN035Y6L> help")
+    slack_client.send_message.assert_called_once()
+    assert slack_client.add_emoji.call_count == 2
+    say.assert_not_called()
 
 
 @pytest.mark.parametrize("event_type", ["app_mention", "message"])

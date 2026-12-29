@@ -12,7 +12,7 @@ class SimpleResponse(MentionHandler):
             msg="앗, 잘못입력한 것 같아.\n나를 멘션하면서 help를 한 번 입력해봐!",
             ts=self.ts,
         )
-        return True
+        return False
 
     def can_handle(self):
         return True

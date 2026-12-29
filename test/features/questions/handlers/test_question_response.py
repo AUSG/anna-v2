@@ -104,13 +104,21 @@ def test_ignores_mentions_outside_question_mode(text, require_prefix):
 def test_empty_explicit_question_shows_usage_without_calling_qa():
     sut, slack_client, qa_client = _make("<@U01BN035Y6L> q)")
 
-    assert sut.handle_mention() is True
+    assert sut.handle_mention() is False
     qa_client.chat.assert_not_called()
     slack_client.send_message.assert_called_once()
     assert (
         "질문을 이해하지 못했어요" in slack_client.send_message.call_args.kwargs["msg"]
     )
     slack_client.send_answer.assert_not_called()
+
+
+def test_unavailable_qa_server_is_reported_as_not_handled():
+    sut, slack_client, qa_client = _make(_QUESTION_TEXT)
+    qa_client.chat.return_value = None
+
+    assert sut.handle_mention() is False
+    slack_client.send_answer.assert_called_once()
 
 
 class TestConversationRoles(unittest.TestCase):

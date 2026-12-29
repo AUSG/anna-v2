@@ -70,7 +70,7 @@ class QuestionResponse(MentionHandler):
                 msg="질문을 이해하지 못했어요. `@anna q) <질문내용>` 형식으로 다시 시도해주세요.",
                 ts=self.ts,
             )
-            return True
+            return False
 
         logger.info("Processing question: %s...", question[:100])
 
@@ -92,7 +92,8 @@ class QuestionResponse(MentionHandler):
         logger.info("[q)] question=%r | answer=%r", question, answer)
         self.slack_client.send_answer(answer=answer, sources=sources, ts=self.ts)
 
-        return True
+        # None이면 답변 서버가 응답하지 않아 안내 문구만 보낸 것이다.
+        return result is not None
 
     def _fetch_conversation(self) -> list[dict[str, str]]:
         """스레드 발화를 읽고 전송량에 맞춰 고른다."""
